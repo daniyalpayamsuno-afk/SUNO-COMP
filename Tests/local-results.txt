@@ -1,0 +1,18 @@
+44100 Hz auto gain error after 1s: 0.202148
+within 0.1 dB at 1.36995s
+44100 Hz passed
+48000 Hz auto gain error after 1s: 0.202147
+within 0.1 dB at 1.36998s
+48000 Hz passed
+88200 Hz auto gain error after 1s: 0.202397
+within 0.1 dB at 1.37033s
+88200 Hz passed
+96000 Hz auto gain error after 1s: 0.202375
+within 0.1 dB at 1.37032s
+96000 Hz passed
+176400 Hz auto gain error after 1s: 0.202521
+within 0.1 dB at 1.3707s
+176400 Hz passed
+192000 Hz auto gain error after 1s: 0.20249
+within 0.1 dB at 1.37066s
+192000 Hz passed
