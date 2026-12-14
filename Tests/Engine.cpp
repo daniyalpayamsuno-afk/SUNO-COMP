@@ -1,5 +1,6 @@
 #include "../Source/Compressor.h"
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using namespace solarcomp;
 void check(bool v,const char* why){if(!v) throw std::runtime_error(why);}
@@ -57,6 +58,12 @@ int main(){
             check(std::isfinite(z.l) && z.r==0 && std::abs(z.l)<4.1,"automation");
         }
         cfg=defaults;
+        engine.prepare(rate,cfg);
+        const auto invalid=engine.tick(std::numeric_limits<double>::quiet_NaN(),
+                                       std::numeric_limits<double>::infinity());
+        check(invalid.l==0 && invalid.r==0 && std::isfinite(invalid.change),"non-finite audio input");
+        const auto recovered=engine.tick(.25,-.25);
+        check(std::isfinite(recovered.l) && std::isfinite(recovered.r),"recovery after invalid sample");
         cfg[Ratio]=1;
         check(steady()==.5,"unity ratio");
         cfg[Makeup]=6;
@@ -71,13 +78,20 @@ int main(){
         check(engine.tick(.5,0).l>.6,"transient boost");
         Analysis scan;
         scan.start(rate);
+        for(int i=0;i<6*rate;++i){
+            if(i==0) scan.push(std::numeric_limits<double>::quiet_NaN(),
+                               std::numeric_limits<double>::infinity());
+            else scan.push((int(i*4/rate)%2?.4:.03)*std::sin(6283.0*i/rate),0);
+        }
+        check(scan.result(0,0).valid,"analysis survives non-finite input");
+        scan.start(rate);
         for(int i=0;i<6*rate;++i) scan.push(0,0);
         check(!scan.result(0,0).valid,"silence");
         scan.start(rate);
         for(int i=0;i<6*rate;++i) scan.push(.15,0);
         check(!scan.result(0,0).valid,"steady input");
         scan.start(rate);
-        for(int i=0;i<6*rate;++i) scan.push((int(i*4/rate)%2?.4:.03)*std::sin(6283*i/rate),0);
+        for(int i=0;i<6*rate;++i) scan.push((int(i*4/rate)%2?.4:.03)*std::sin(6283.0*i/rate),0);
         check(scan.result(0,0).valid && scan.result(5,0).ratio<scan.result(0,0).ratio,"listen");
         std::cout<<rate<<" Hz passed\n";
     }

@@ -24,7 +24,9 @@ jobs:
           path: build/SunoComp_artefacts/Release/VST3/
           if-no-files-found: error
   macos:
-    runs-on: macos-15
+    # Use the Intel host for more predictable runner availability; Xcode still
+    # cross-compiles both architectures for the universal AU bundle below.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0

@@ -46,6 +46,9 @@ public:
     void set(const Config& config){target=config;}
     double autoDb()const{return offset*v[AutoGain];}
     Output tick(double l,double r){
+        // A single corrupt host sample must not poison the detector state forever.
+        if(!std::isfinite(l)) l=0;
+        if(!std::isfinite(r)) r=0;
         for(int i=0;i<Style;++i)
             if(v[i]!=target[i]) v[i]=std::abs(v[i]-target[i])<1e-9?target[i]:std::lerp(v[i],target[i],slew);
         const double x=std::max(std::abs(l),std::abs(r));
@@ -83,6 +86,8 @@ public:
     int progress() const {return frames;}
     bool push(double a,double b){
         if(frames>=120) return true;
+        if(!std::isfinite(a)) a=0;
+        if(!std::isfinite(b)) b=0;
         double x=std::max(std::abs(a),std::abs(b));
         top=std::max(x,top); energy+=x*x;
         if(++n<length) return false;

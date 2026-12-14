@@ -117,7 +117,8 @@ private:
         }
         bool running=expected>=1 && expected<=120;
         for(int i=0;i<b.getNumSamples();++i){
-            const double a=l[i],z=r?r[i]:a;
+            const double inputL=double(l[i]),inputR=r?double(r[i]):inputL;
+            const double a=std::isfinite(inputL)?inputL:0.,z=std::isfinite(inputR)?inputR:0.;
             if(running && scan.push(a,z)){
                 running=false;
                 const auto tip=scan.result(role,mode);
@@ -125,10 +126,13 @@ private:
                 advice[2].store(float(tip.attack));advice[3].store(float(tip.release));
                 status.compare_exchange_strong(expected,tip.valid?121:122);
             }
-            auto y=engine.tick(a,z);
-            record(a,z,y);
-            l[i]=T(y.l);
-            if(r) r[i]=T(y.r);
+            const auto processed=engine.tick(a,z);
+            // Hosts may call processBlockBypassed while the plugin's internal
+            // bypass parameter is still smoothing. Keep host bypass sample-exact.
+            const Output audible=hostBypass?Output{a,z,processed.change}:processed;
+            record(a,z,audible);
+            l[i]=T(audible.l);
+            if(r) r[i]=T(audible.r);
         }
         if(running) status.compare_exchange_strong(expected,scan.progress()+1);
     }
