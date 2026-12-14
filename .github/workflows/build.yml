@@ -34,10 +34,16 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - name: Check both architectures and preserve bundle permissions
         run: |
+          set -euxo pipefail
           bundle="build/SunoComp_artefacts/Release/AU/SUNO COMP.component"
-          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/SUNO COMP"
-          codesign --force --sign - "$bundle"
-          codesign --verify --strict "$bundle"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+          binary="$bundle/Contents/MacOS/$executable"
+          test -f "$binary"
+          lipo -info "$binary"
+          lipo -verify_arch arm64 "$binary"
+          lipo -verify_arch x86_64 "$binary"
+          codesign --force --deep --sign - "$bundle"
+          codesign --verify --deep --strict --verbose=2 "$bundle"
           ditto -c -k --keepParent "$bundle" SUNO-COMP-AU.zip
       - uses: actions/upload-artifact@v4
         with:
