@@ -39,6 +39,9 @@ jobs:
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
           binary="$bundle/Contents/MacOS/$executable"
           test -f "$binary"
+          binary_info=$(file -b "$binary")
+          printf 'AU executable: %s\n\nBinary: `%s`\n\nFile type: `%s`\n' "$executable" "$binary" "$binary_info" >> "$GITHUB_STEP_SUMMARY"
+          echo "$binary_info"
           lipo -info "$binary"
           lipo -verify_arch arm64 "$binary"
           lipo -verify_arch x86_64 "$binary"
