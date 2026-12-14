@@ -41,8 +41,12 @@ jobs:
           test -f "$binary"
           binary_info=$(file -b "$binary")
           printf 'AU executable: %s\n\nBinary: `%s`\n\nFile type: `%s`\n' "$executable" "$binary" "$binary_info" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=AU binary info::$binary_info"
           echo "$binary_info"
-          lipo -info "$binary"
+          if ! lipo -info "$binary"; then
+            echo "::error title=AU binary inspection failed::executable=$executable; file=$binary_info"
+            exit 1
+          fi
           lipo -verify_arch arm64 "$binary"
           lipo -verify_arch x86_64 "$binary"
           codesign --force --deep --sign - "$bundle"
