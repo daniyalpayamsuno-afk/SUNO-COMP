@@ -1,0 +1,47 @@
+name: Build SUNO COMP
+on:
+  push:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - run: cmake --build build --config Release --target EngineTests SunoComp_VST3 --parallel 2
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Check bundle
+        shell: pwsh
+        run: |
+          $bundle = 'build/SunoComp_artefacts/Release/VST3/SUNO COMP.vst3'
+          if (!(Test-Path -LiteralPath "$bundle/Contents/x86_64-win/SUNO COMP.vst3")) { throw 'Missing x64 binary' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUNO-COMP-Windows-x64-VST3
+          path: build/SunoComp_artefacts/Release/VST3/
+          if-no-files-found: error
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - run: cmake --build build --target EngineTests SunoComp_AU --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - name: Check both architectures and preserve bundle permissions
+        run: |
+          bundle="build/SunoComp_artefacts/Release/AU/SUNO COMP.component"
+          lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/SUNO COMP"
+          codesign --force --sign - "$bundle"
+          codesign --verify --strict "$bundle"
+          ditto -c -k --keepParent "$bundle" SUNO-COMP-AU.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUNO-COMP-macOS-Universal-AU
+          path: SUNO-COMP-AU.zip
+          if-no-files-found: error
+
+
+
